@@ -25,6 +25,12 @@ To develop a digital archive of approved research with a title similarity checke
 **Main CRUD resources (minimum):** Research records, Title proposals, Programs  
 **Key feature beyond CRUD:** Similarity check that lists the closest existing titles before a proposal is accepted
 
+## Who can do what
+
+Students search the archive and submit title proposals, and see only their own proposals. Only the research
+coordinator adds research records and approves or rejects proposals. A proposal is shown its closest existing titles
+before it is submitted.
+
 ---
 
 ## Requirements for every IT304 system
