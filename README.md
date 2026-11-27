@@ -22,7 +22,10 @@ Inside LCC, previous research papers are stored inside cabinets, which causes re
 ThesisVault compares a learner's proposed research title with existing approved research titles and displays the closest matches. The system checks proposals in PHP on the server side to prevent learners from bypassing the React interface and submitting titles without a similarity check.
 
 ### Rules (who can do what)
-- **Students:** Can search and view approved research records. Cannot add, edit, or delete research records.
-- **Students** Can submit research title proposals and view only their own proposals.
-- **Research Coordinator** Can add, edit, and delete research records, and approve or reject submitted title proposals.
-
+1. Every request must come from a logged-in user, otherwise the API returns 401.
+2. Students can only search and view research records. Add, edit, or delete returns 403.
+3. Students can only view their own proposals.
+4. Only the research coordinator can approve or reject a proposal. A student gets 403.
+5. A new proposal starts with the status 'pending'.
+6. A proposal must belong to an existing program.
+7. If a proposed title is 60% or more similar to an existing research title, the proposal is blocked with 409 and the closest titles are shown.
