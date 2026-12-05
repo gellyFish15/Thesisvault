@@ -1,84 +1,111 @@
-import { useEffect, useState } from 'react'
-import { api } from './api.js'
+import { useState, useEffect } from 'react'
+import { api } from './api'
+import Home from './Home'
+import Login from './Login'
+import CheckTitle from './CheckTitle'
+import MyProposals from './MyProposals'
+import Archive from './Archive'
+import ReviewProposals from './ReviewProposals'
+import ManageResearch from './ManageResearch'
+import ManagePrograms from './ManagePrograms'
 
-// Example feature: Notes (Create, Read, Update, Delete).
-// Replace this with your own system, but keep the pattern:
-// React component -> api.js -> /api/<file>.php -> MySQL
-
-const isStaging = window.location.hostname.includes('-dev.')
+// The menu: each role only sees its own pages.
+const MENU = {
+  student: [
+    { key: 'check', label: 'Check & Submit Title' },
+    { key: 'archive', label: 'Archive' },
+    { key: 'mine', label: 'My Proposals' },
+  ],
+  coordinator: [
+    { key: 'review', label: 'Review Proposals' },
+    { key: 'records', label: 'Manage Research' },
+    { key: 'programs', label: 'Manage Programs' },
+  ],
+}
 
 export default function App() {
-  const [notes, setNotes] = useState([])
-  const [title, setTitle] = useState('')
-  const [editing, setEditing] = useState(null)   // { id, title }
-  const [error, setError] = useState('')
+  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [showLogin, setShowLogin] = useState(false)
+  const [page, setPage] = useState(null)
 
-  async function load() {
-    try {
-      setError('')
-      setNotes(await api.get('notes.php'))
-    } catch (e) {
-      setError(e.message)
-    } finally {
-      setLoading(false)
+  // When the page opens, ask the API if we are already logged in.
+  useEffect(() => {
+    api.get('login.php')
+      .then(setUser)
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function logout() {
+    await api.del('login.php')
+    setUser(null)
+    setPage(null)
+  }
+
+  function handleLogin(u) {
+    setUser(u)
+    setPage(null)
+    setShowLogin(false)
+  }
+
+  if (loading) {
+    return <div className="page"><p className="muted pad">Loading...</p></div>
+  }
+
+  // Logged in: menu on top, page below.
+  if (user) {
+    const items = MENU[user.role] || []
+    const current = page || (items[0] && items[0].key)
+    const roleName = user.role === 'coordinator' ? 'Research Coordinator' : 'Student'
+
+    let content
+    if (current === 'check') content = <CheckTitle />
+    else if (current === 'archive') content = <Archive />
+    else if (current === 'mine') content = <MyProposals />
+    else if (current === 'review') content = <ReviewProposals />
+    else if (current === 'records') content = <ManageResearch />
+    else if (current === 'programs') content = <ManagePrograms />
+    else {
+      const label = items.find((i) => i.key === current)?.label
+      content = (
+        <section className="section">
+          <h1 className="display lg">{label}</h1>
+          <p className="muted">This page is built next.</p>
+        </section>
+      )
     }
-  }
-  useEffect(() => { load() }, [])
 
-  async function add(e) {
-    e.preventDefault()
-    if (!title.trim()) return
-    try { await api.post('notes.php', { title }); setTitle(''); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function save(e) {
-    e.preventDefault()
-    try { await api.put(`notes.php?id=${editing.id}`, { title: editing.title }); setEditing(null); load() }
-    catch (e) { setError(e.message) }
-  }
-  async function remove(id) {
-    if (!confirm('Delete this note?')) return
-    try { await api.del(`notes.php?id=${id}`); load() }
-    catch (e) { setError(e.message) }
-  }
-
-  return (
-    <main className="wrap">
-      {isStaging && <div className="staging">STAGING: this is your dev branch, not the released version</div>}
-      <h1>IT304 Project Template</h1>
-      <p className="muted">React frontend → PHP API → MySQL. Replace this page with your own system.</p>
-
-      <form onSubmit={add} className="row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New note…" maxLength={200} />
-        <button>Add</button>
-      </form>
-
-      {error && <p className="error">⚠ {error}</p>}
-      {loading ? <p className="muted">Loading…</p> : (
-        <ul className="list">
-          {notes.map((n) => (
-            <li key={n.id}>
-              {editing?.id === n.id ? (
-                <form onSubmit={save} className="row">
-                  <input value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} autoFocus />
-                  <button>Save</button>
-                  <button type="button" className="ghost" onClick={() => setEditing(null)}>Cancel</button>
-                </form>
-              ) : (
-                <>
-                  <span>{n.title}</span>
-                  <span className="actions">
-                    <button className="ghost" onClick={() => setEditing({ id: n.id, title: n.title })}>Edit</button>
-                    <button className="ghost danger" onClick={() => remove(n.id)}>Delete</button>
-                  </span>
-                </>
-              )}
-            </li>
+    return (
+      <div className="page">
+        <header className="nav">
+          <div className="brand">THESISVAULT<sup>®</sup></div>
+          <div className="nav-right">
+            <span className="who">{user.full_name} · {roleName}</span>
+            <button className="btn-line" onClick={logout}>Log out</button>
+          </div>
+        </header>
+        <div className="subnav">
+          {items.map((i) => (
+            <button
+              key={i.key}
+              className={current === i.key ? 'active' : ''}
+              onClick={() => setPage(i.key)}
+            >
+              {i.label}
+            </button>
           ))}
-          {notes.length === 0 && <li className="muted">No notes yet.</li>}
-        </ul>
-      )}
-    </main>
+        </div>
+        {content}
+      </div>
+    )
+  }
+
+  // Not logged in: front page, and the login popup when LOGIN is clicked.
+  return (
+    <>
+      <Home onLoginClick={() => setShowLogin(true)} />
+      {showLogin && <Login onLogin={handleLogin} onClose={() => setShowLogin(false)} />}
+    </>
   )
 }
