@@ -8,6 +8,7 @@ import Archive from './Archive'
 import ReviewProposals from './ReviewProposals'
 import ManageResearch from './ManageResearch'
 import ManagePrograms from './ManagePrograms'
+import { getUpdates } from './notify'
 
 // The menu: each role only sees its own pages.
 const MENU = {
@@ -28,6 +29,8 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [showLogin, setShowLogin] = useState(false)
   const [page, setPage] = useState(null)
+  const [newCount, setNewCount] = useState(0)         // student: decisions not seen yet
+  const [pendingCount, setPendingCount] = useState(0) // coordinator: proposals waiting
 
   // When the page opens, ask the API if we are already logged in.
   useEffect(() => {
@@ -36,6 +39,34 @@ export default function App() {
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
   }, [])
+
+  // Coordinator: count the proposals that are still pending.
+  function refreshPending() {
+    api.get('proposals.php')
+      .then((rows) => setPendingCount(rows.filter((p) => p.status === 'pending').length))
+      .catch(() => setPendingCount(0))
+  }
+
+  // Count the numbers for the red badges when someone logs in.
+  useEffect(() => {
+    if (user && user.role === 'coordinator') {
+      refreshPending()
+      setNewCount(0)
+    } else if (user && user.role === 'student') {
+      setPendingCount(0)
+      api.get('proposals.php')
+        .then((rows) => {
+          const count = getUpdates(rows).length
+          setNewCount(count)
+          // A student with new decisions is taken to My Proposals.
+          if (count > 0) setPage('mine')
+        })
+        .catch(() => setNewCount(0))
+    } else {
+      setNewCount(0)
+      setPendingCount(0)
+    }
+  }, [user])
 
   async function logout() {
     await api.del('login.php')
@@ -58,30 +89,22 @@ export default function App() {
     const items = MENU[user.role] || []
     const current = page || (items[0] && items[0].key)
     const roleName = user.role === 'coordinator' ? 'Research Coordinator' : 'Student'
+    const badges = { mine: newCount, review: pendingCount }
 
     let content
     if (current === 'check') content = <CheckTitle />
     else if (current === 'archive') content = <Archive />
-    else if (current === 'mine') content = <MyProposals />
-    else if (current === 'review') content = <ReviewProposals />
+    else if (current === 'mine') content = <MyProposals onSeen={() => setNewCount(0)} />
+    else if (current === 'review') content = <ReviewProposals onChange={refreshPending} />
     else if (current === 'records') content = <ManageResearch />
     else if (current === 'programs') content = <ManagePrograms />
-    else {
-      const label = items.find((i) => i.key === current)?.label
-      content = (
-        <section className="section">
-          <h1 className="display lg">{label}</h1>
-          <p className="muted">This page is built next.</p>
-        </section>
-      )
-    }
 
     return (
       <div className="page">
         <header className="nav">
           <div className="brand">THESISVAULT<sup>®</sup></div>
           <div className="nav-right">
-            <span className="who">{user.full_name} · {roleName}</span>
+            <span className="who">{user.full_name === roleName ? roleName : user.full_name + ' · ' + roleName}</span>
             <button className="btn-line" onClick={logout}>Log out</button>
           </div>
         </header>
@@ -93,6 +116,9 @@ export default function App() {
               onClick={() => setPage(i.key)}
             >
               {i.label}
+              {badges[i.key] > 0 && (
+                <span className="dot">{badges[i.key] > 9 ? '9+' : badges[i.key]}</span>
+              )}
             </button>
           ))}
         </div>

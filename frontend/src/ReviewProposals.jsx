@@ -3,7 +3,7 @@ import { api } from './api'
 
 const FILTERS = ['pending', 'approved', 'rejected', 'all']
 
-export default function ReviewProposals() {
+export default function ReviewProposals({ onChange }) {
   const [rows, setRows] = useState([])
   const [filter, setFilter] = useState('pending')
   const [message, setMessage] = useState('')
@@ -22,6 +22,7 @@ export default function ReviewProposals() {
     try {
       await api.put('proposals.php?id=' + id, { status })
       load()
+      if (onChange) onChange() // updates the red number on the menu
     } catch (err) {
       setMessage(err.message)
     }
