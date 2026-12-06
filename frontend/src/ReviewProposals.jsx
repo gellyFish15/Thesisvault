@@ -8,9 +8,13 @@ export default function ReviewProposals({ onChange }) {
   const [filter, setFilter] = useState('pending')
   const [message, setMessage] = useState('')
 
+  // Loads the list, then tells the menu how many are still pending.
   function load() {
     api.get('proposals.php')
-      .then(setRows)
+      .then((data) => {
+        setRows(data)
+        if (onChange) onChange(data.filter((p) => p.status === 'pending').length)
+      })
       .catch((err) => setMessage(err.message))
   }
 
@@ -22,7 +26,6 @@ export default function ReviewProposals({ onChange }) {
     try {
       await api.put('proposals.php?id=' + id, { status })
       load()
-      if (onChange) onChange() // updates the red number on the menu
     } catch (err) {
       setMessage(err.message)
     }

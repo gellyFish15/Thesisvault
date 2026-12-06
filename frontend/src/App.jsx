@@ -95,7 +95,7 @@ export default function App() {
     if (current === 'check') content = <CheckTitle />
     else if (current === 'archive') content = <Archive />
     else if (current === 'mine') content = <MyProposals onSeen={() => setNewCount(0)} />
-    else if (current === 'review') content = <ReviewProposals onChange={refreshPending} />
+        else if (current === 'review') content = <ReviewProposals onChange={setPendingCount} />
     else if (current === 'records') content = <ManageResearch />
     else if (current === 'programs') content = <ManagePrograms />
 
