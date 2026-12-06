@@ -3,7 +3,7 @@
 //   - locally   (Vite forwards /api to XAMPP, see vite.config.js)
 //   - staging   (https://<you>-dev.aws-deployhost.online/api/...)
 //   - production(https://<you>.aws-deployhost.online/api/...)
-// Never hard-code http://localhost/... in your React code.
+// Never hard-code local development URLs in your React code.
 
 async function request(path, options = {}) {
   const res = await fetch(`/api/${path}`, {

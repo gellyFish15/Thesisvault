@@ -1,6 +1,7 @@
-DROP DATABASE IF EXISTS thesisvault_gelle;
-CREATE DATABASE thesisvault_gelle;
-USE thesisvault_gelle;
+DROP TABLE IF EXISTS title_proposals;
+DROP TABLE IF EXISTS research_records;
+DROP TABLE IF EXISTS programs;
+DROP TABLE IF EXISTS users;
 
 -- ========== TABLES ==========
 CREATE TABLE users (
